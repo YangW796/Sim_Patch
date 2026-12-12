@@ -1,6 +1,6 @@
 # RoboDojo · Headless PhysX 与 Warp RGB-D
 
-[离线渲染对照](render_comparison.html)按任务并排展示官方首帧、自研 Warp 和 Newton Warp。共 54 项，有 32 项官方首帧。只保留最新一次同快照验收的头部、左腕、右腕三视角。53 项有双后端结果，随机倒液仅列未验收原因。下载到本地后用浏览器打开。
+[渲染对照](render_comparison.md)按任务并排展示官方首帧、自研 Warp 和 Newton Warp。共 54 项，有 32 项官方首帧。只保留最新一次同快照验收的头部、左腕、右腕三视角。53 项有双后端结果，随机倒液仅列未验收原因。可在 GitHub 直接查看，离线阅读请保留同级的 `img/` 目录。
 
 ## 目录与入口
 

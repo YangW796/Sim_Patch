@@ -7,7 +7,7 @@
 | RoboDojo | 双臂 ARX X5 原生重置、右腕控制探针、三相机和粒子动态观测 | [robodojo_patch](robodojo_patch/AGENTS.md) |
 | RoboColiseum | Genie Sim 实例解析、USD 场景组合、PhysX 步进、Warp 相机及单任务在线首帧探针 | [robocoliseum_patch](robocoliseum_patch/AGENTS.md) |
 
-离线渲染对照可直接下载 [RoboDojo · 54 个任务](https://raw.githubusercontent.com/YangW796/Sim_Patch/main/robodojo_patch/render_comparison.html) 和 [RoboColiseum · 145 个任务](https://raw.githubusercontent.com/YangW796/Sim_Patch/main/robocoliseum_patch/render_comparison.html)。将文件保存为 HTML 后在浏览器打开，所有预览图均已内嵌。
+[RoboDojo 渲染对照（54 个任务）](robodojo_patch/render_comparison.md) 和 [RoboColiseum 渲染对照（145 个任务）](robocoliseum_patch/render_comparison.md) 可在 GitHub 直接查看。离线阅读时将 `render_comparison.md` 和同级的 `img/` 目录一起保存。
 
 建议先运行各自的 CPU 测试，再使用一张支持 CUDA 的 GPU 验证单任务。图像通过、物理通过和官方任务成功是三个独立结论。本文档中的测试范围不代表策略基准成绩。
 

@@ -1,4 +1,4 @@
-# Only publish source, guides and approved offline reports in the two patch folders.
+# Only publish source, guides and approved render comparisons in the two patch folders.
 /*
 !/.gitignore
 !/README.md
@@ -10,7 +10,10 @@
 !/*_patch/requirements.txt
 !/*_patch/AGENTS.md
 !/robocoliseum_patch/physx.kit
-!/*_patch/render_comparison.html
+!/*_patch/render_comparison.md
+!/*_patch/img/
+/*_patch/img/*
+!/*_patch/img/*.webp
 !/robodojo_patch/custom_warp/
 !/robodojo_patch/newton_warp/
 /robodojo_patch/*_warp/*
