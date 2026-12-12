@@ -1,5 +1,7 @@
 # RoboDojo · Headless PhysX 与 Warp RGB-D
 
+[离线渲染对照](render_comparison.html)涵盖 54 个任务的三视角与移动后复采，含 32 组官方示范、早期和当前 Warp 头部图像对照。下载到本地后用浏览器打开。
+
 ## 适用范围
 
 本目录提供独立的双臂 ARX X5 验收入口。上游 RoboDojo 创建物体、控制机器臂并运行物理仿真。补丁在进程内选择 headless Kit，关闭默认画面输出，将仿真状态写回 USD，交给独立的 Warp CUDA 进程渲染头部和双腕 RGB-D。无需修改上游资产或安装另一个补丁。

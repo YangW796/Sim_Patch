@@ -1,4 +1,4 @@
-# Only publish source and guides in the two patch folders.
+# Only publish source, guides and approved offline reports in the two patch folders.
 /*
 !/.gitignore
 !/README.md
@@ -10,3 +10,4 @@
 !/*_patch/requirements.txt
 !/*_patch/AGENTS.md
 !/robocoliseum_patch/physx.kit
+!/*_patch/render_comparison.html

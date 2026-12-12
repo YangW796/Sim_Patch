@@ -1,5 +1,7 @@
 # RoboColiseum · Genie Sim 场景与 Warp RGB-D
 
+[离线渲染对照](render_comparison.html)涵盖 145 个任务的场景组合与物理步进后画面，含 1 个在线重置首帧。下载到本地后用浏览器打开。
+
 ## 选择运行路径
 
 | 入口 | 所需环境 | 能验证的内容 |
