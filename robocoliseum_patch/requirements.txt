@@ -1,0 +1,6 @@
+warp-lang==1.17.0
+usd-core==26.11
+numpy==2.5.5
+Pillow==13.0.0
+imagecodecs==2026.11.11
+PyYAML==6.0.3

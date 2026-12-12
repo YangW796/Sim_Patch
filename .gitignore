@@ -1,0 +1,12 @@
+# Only publish source and guides in the two patch folders.
+/*
+!/.gitignore
+!/README.md
+!/robodojo_patch/
+!/robocoliseum_patch/
+/*_patch/*
+!/*_patch/*.py
+!/*_patch/run.sh
+!/*_patch/requirements.txt
+!/*_patch/AGENTS.md
+!/robocoliseum_patch/physx.kit
