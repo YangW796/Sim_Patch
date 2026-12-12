@@ -4,10 +4,11 @@ from collections import OrderedDict
 from io import BytesIO
 from pathlib import Path
 
-from albedo import mdl_albedo, srgb
 import numpy as np
 from PIL import Image
 from pxr import Ar, Usd, UsdGeom, UsdShade
+
+from .albedo import mdl_albedo, srgb
 
 
 def surface(prim, time, binding=None):

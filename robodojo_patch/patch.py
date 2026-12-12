@@ -2,12 +2,13 @@
 
 import json
 import os
-from pathlib import Path
 import shutil
 import tempfile
+from pathlib import Path
 
 import numpy as np
-from worker import RenderWorker
+
+from dojo_runtime.worker import RenderWorker
 
 
 class WarpCapture:
@@ -38,7 +39,6 @@ class WarpCapture:
 
     def step(self, env_ids=None, cam_ids=None):
         import omni.usd
-
         from env.camera_manager.camera_manager import REAL_MAP
 
         if not self.settings.get_as_bool("/physics/updateToUsd"):
@@ -74,7 +74,7 @@ class WarpCapture:
                         raise RuntimeError(f"Missing rigid mesh {path}. Reset capture after layout changes.")
                     matrices.append(np.asarray(cache.GetLocalToWorldTransform(prim)))
                 np.save(root / "transforms.npy", np.stack(matrices))
-                from newton_warp.deform import write_surfaces
+                from rendering.deformation import write_surfaces
                 write_surfaces(root, stage, self.rigid_paths)
             requests = []
             for index in selected:
@@ -148,14 +148,14 @@ def install(backend):
         bind_headless_imports()
         config.sim.device = "cpu"
         config.sim.use_fabric = False
-        from catalog import layouts
-
         from env.environment.base_env import BaseEnv
         from env.scene_manager.objects import geometry
 
+        from dojo_runtime.catalog import layouts
+
         task = config.eval_cfg.task_name
         if any(name == task and kind == "fluid" for name, kind, _ in layouts(backend.ROOT, particles=True)):
-            from containers import bind_container_colliders
+            from dojo_runtime.containers import bind_container_colliders
 
             bind_container_colliders()
         BaseEnv.render = lambda self: None

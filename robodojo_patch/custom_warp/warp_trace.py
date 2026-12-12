@@ -2,7 +2,7 @@
 
 import warp as wp
 
-from studio import make_shader
+from rendering.studio import make_shader
 
 
 @wp.struct

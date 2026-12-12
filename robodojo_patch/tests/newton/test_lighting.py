@@ -1,10 +1,12 @@
 """Opposite area lights in two translated worlds must cast opposite shadows."""
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import json
+
 import numpy as np
-from pxr import Usd, UsdGeom, UsdLux
 import warp as wp
+from pxr import Usd, UsdGeom, UsdLux
+
 from newton_warp.render import Renderer
 
 

@@ -1,15 +1,16 @@
 """Inspect material/UV coverage across selected evaluation layouts without Kit."""
 
+import json
+import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
-import json
 from pathlib import Path
-import sys
 
-from catalog import dojo_root
 import numpy as np
 from pxr import Usd, UsdGeom, UsdShade
-from surface import surface, uv_corners
+
+from dojo_runtime.catalog import dojo_root
+from rendering.surface import surface, uv_corners
 
 
 def inspect(path):
@@ -60,7 +61,7 @@ def inspect(path):
 
 if __name__ == "__main__":
     root = dojo_root()
-    from catalog import assets, layouts
+    from dojo_runtime.catalog import assets, layouts
 
     files = {}
     for task, _, data in layouts(root):

@@ -2,9 +2,8 @@
 
 
 def bind_container_colliders():
-    from pxr import Usd, UsdGeom, UsdPhysics
-
     from env.scene_manager.objects import rigid
+    from pxr import Usd, UsdGeom, UsdPhysics
 
     reference = rigid.add_reference_to_stage
 

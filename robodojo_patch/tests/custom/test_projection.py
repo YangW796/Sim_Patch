@@ -3,14 +3,15 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from albedo import mdl_defaults, srgb
-from catalog import dojo_root
 import numpy as np
+import warp as wp
 from pxr import Usd, UsdGeom
+
 from custom_warp.render import capture
 from custom_warp.scene_mesh import Scene
-from surface import TextureCache
-import warp as wp
+from dojo_runtime.catalog import dojo_root
+from rendering.albedo import mdl_defaults, srgb
+from rendering.surface import TextureCache
 
 wp.init()
 stage = Usd.Stage.CreateInMemory()

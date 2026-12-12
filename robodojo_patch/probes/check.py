@@ -1,28 +1,26 @@
 import json
 import os
-from pathlib import Path
 import sys
 import time
 import traceback
+from pathlib import Path
 
 import numpy as np
-from patch import WarpCapture, install
 from PIL import Image
-import native as robodojo
 
-out = Path(sys.argv[1]).resolve()
-task = sys.argv[2] if len(sys.argv) > 2 else "stack_bowls"
-sys.argv = sys.argv[:1]
-install(robodojo)
+from patch import WarpCapture, install
+
+from . import native as robodojo
 
 
-def check(env):
+def check(env, out, task):
     manager = env.task_env.capture_manager
     assert isinstance(manager, WarpCapture)
-    from catalog import layout_identity, layouts
-    from particles import read_state
-
     from env.seed_manager.seed_manager import SeedManager
+
+    from dojo_runtime.catalog import layout_identity, layouts
+
+    from .particles import read_state
 
     initial = read_state(env)
     if not initial and any(name == task for name, _, _ in layouts(robodojo.ROOT, particles=True)):
@@ -60,11 +58,11 @@ def check(env):
     if min(delta, moved) < 0.01 or np.array_equal(frame.depth, np.load(out / "wrist_right.npy")):
         raise RuntimeError(f"Insufficient motion TCP={delta}, wrist={moved}")
     if initial:
-        from particles import experiment
+        from .particles import experiment
 
         diagnostics = experiment(env, out)
     if os.environ.get("DOJO_VERIFY_OBJECTS") == "1":
-        from object_motion import probe
+        from .object_motion import probe
         probe(env, out)
     seeds = SeedManager(env.config.eval_cfg)
     seeds.init_eval()
@@ -88,13 +86,22 @@ def check(env):
     )
 
 
-backend = None
-try:
-    backend = robodojo.load(task, int(os.environ.get("DOJO_LAYOUT_INDEX", "0")))
-    check(backend)
-except BaseException:
-    (out / "error.log").write_text(traceback.format_exc())
-    raise
-finally:
-    if backend is not None:
-        backend.close()
+def main():
+    out = Path(sys.argv[1]).resolve()
+    task = sys.argv[2] if len(sys.argv) > 2 else "stack_bowls"
+    sys.argv = sys.argv[:1]
+    install(robodojo)
+    backend = None
+    try:
+        backend = robodojo.load(task, int(os.environ.get("DOJO_LAYOUT_INDEX", "0")))
+        check(backend, out, task)
+    except BaseException:
+        (out / "error.log").write_text(traceback.format_exc())
+        raise
+    finally:
+        if backend is not None:
+            backend.close()
+
+
+if __name__ == "__main__":
+    main()

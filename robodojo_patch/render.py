@@ -2,8 +2,9 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
+
 import warp as wp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))

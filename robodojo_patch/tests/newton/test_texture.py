@@ -1,11 +1,13 @@
 """Equal-size textures differing between Newton's sparse samples must remain distinct."""
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import json
+
 import numpy as np
-from PIL import Image
-from pxr import Usd, UsdGeom, UsdShade, Sdf
 import warp as wp
+from PIL import Image
+from pxr import Sdf, Usd, UsdGeom, UsdShade
+
 from newton_warp.render import Renderer
 
 

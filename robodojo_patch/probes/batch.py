@@ -1,16 +1,16 @@
 """Validate each task in a fresh Kit process, with resumable per-task records."""
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
-from pathlib import Path
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
 
-from catalog import dojo_root, layouts
+from dojo_runtime.catalog import dojo_root, layouts
 
-HERE = Path(__file__).resolve().parent
+PATCH_ROOT = Path(__file__).resolve().parents[1]
 
 
 def write(path, value):
@@ -27,7 +27,7 @@ def run(out, task):
         return json.loads(record.read_text())
     attempt = directory / str(time.time_ns())
     start = time.monotonic()
-    rc = subprocess.run(["bash", str(HERE / "run.sh"), str(attempt), task]).returncode
+    rc = subprocess.run(["bash", str(PATCH_ROOT / "run.sh"), str(attempt), task]).returncode
     report = attempt / "report.json"
     passed = rc == 0 and report.is_file()
     row = dict(
@@ -40,7 +40,7 @@ def run(out, task):
     if passed:
         row.update(json.loads(report.read_text()))
         if row.get("particles"):
-            from particles import physics_errors
+            from .particles import physics_errors
 
             errors = physics_errors(attempt / "run.log")
             if errors:

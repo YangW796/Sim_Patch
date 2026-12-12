@@ -5,10 +5,10 @@ import warp as wp
 from PIL import Image
 from pxr import Gf, UsdGeom
 
-from display import display_rgb, tone_map
-from studio import filter_light
-from surface import shade_hits
-from usd_dome import fill_environment
+from rendering.display import display_rgb, tone_map
+from rendering.studio import filter_light
+from rendering.surface import shade_hits
+from rendering.usd_dome import fill_environment
 
 from .warp_trace import Geometry, trace
 

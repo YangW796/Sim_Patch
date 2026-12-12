@@ -5,9 +5,9 @@ import time
 
 import numpy as np
 from pxr import Gf, Usd
-import warp as wp
 
-from camera_rays import pinhole
+from rendering.camera_rays import pinhole
+
 from .render_view import render_view
 from .scene_mesh import Scene
 

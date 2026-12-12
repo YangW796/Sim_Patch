@@ -1,9 +1,9 @@
 """Read base-color inputs only. No network, material execution or filename-based task overrides."""
 
-from functools import lru_cache
-from pathlib import Path
 import posixpath
 import re
+from functools import lru_cache
+from pathlib import Path
 
 import numpy as np
 from pxr import Ar, UsdShade

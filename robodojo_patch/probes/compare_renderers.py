@@ -2,8 +2,8 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import subprocess
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
@@ -22,7 +22,7 @@ def compare(source, output, device):
             folders.append(folder)
             (folder / "scene.usdc").symlink_to((source / "reset.usdc").resolve(strict=True))
             (folder / "views.json").write_text(json.dumps(list(views.values())))
-            subprocess.run([os.environ[variable], "-I", str(Path(__file__).with_name("render.py")),
+            subprocess.run([os.environ[variable], "-I", str(Path(__file__).resolve().parents[1] / "render.py"),
                             "--directory", str(folder), "--backend", backend, "--device", device], check=True)
         for i, name in enumerate(views):
             with np.load(folders[0] / f"{i}.npz") as a, np.load(folders[1] / f"{i}.npz") as b:

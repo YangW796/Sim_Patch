@@ -27,5 +27,6 @@ mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
 export VK_DRIVER_FILES=/dev/null VK_ICD_FILENAMES=/dev/null
 nvidia-smi --query-gpu=name,driver_version --format=csv
 "$DOJO_WARP_PYTHON" -I "$here/localize_stand.py" "$PWD/Assets/Object/RoboDojo/Geometry/camera_stand/00000/object.usd" "$DOJO_LOCAL_STAND"
-timeout -k 15 420 "$ROBODOJO_PYTHON" "$here/check.py" "$out" "${2:-stack_bowls}"
+cd "$here"
+timeout -k 15 420 "$ROBODOJO_PYTHON" -m probes.check "$out" "${2:-stack_bowls}"
 test -s "$out/report.json"

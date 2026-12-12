@@ -27,9 +27,9 @@ def read_state(env):
 
 
 def experiment(env, out):
+    import torch
     from pxr import Usd, UsdGeom, Vt
     from scipy.spatial.transform import Rotation
-    import torch
 
     scene = env.task_env.scene_manager
     initial = read_state(env)

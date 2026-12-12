@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 from pxr import Usd, UsdGeom
+
 from custom_warp.render import render_snapshot
 
 

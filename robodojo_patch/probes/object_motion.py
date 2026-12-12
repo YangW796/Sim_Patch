@@ -1,5 +1,6 @@
 """Fixed-camera validation of independent object motion after renderer warmup."""
 import json
+
 import numpy as np
 from PIL import Image
 

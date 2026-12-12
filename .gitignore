@@ -16,3 +16,15 @@
 /robodojo_patch/*_warp/*
 !/robodojo_patch/*_warp/*.py
 !/robodojo_patch/*_warp/requirements.txt
+!/robodojo_patch/dojo_runtime/
+!/robodojo_patch/dojo_runtime/*.py
+!/robodojo_patch/rendering/
+!/robodojo_patch/rendering/*.py
+!/robodojo_patch/probes/
+!/robodojo_patch/probes/*.py
+!/robodojo_patch/tests/
+!/robodojo_patch/tests/*.py
+!/robodojo_patch/tests/custom/
+!/robodojo_patch/tests/custom/*.py
+!/robodojo_patch/tests/newton/
+!/robodojo_patch/tests/newton/*.py

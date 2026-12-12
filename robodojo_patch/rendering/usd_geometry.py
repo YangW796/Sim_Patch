@@ -2,7 +2,8 @@
 
 import numpy as np
 from pxr import Usd, UsdGeom, UsdShade
-from surface import surface, uv_corners
+
+from .surface import surface, uv_corners
 
 
 def projected_uv(points, indices, counts):

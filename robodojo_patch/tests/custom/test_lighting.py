@@ -3,10 +3,11 @@
 import os
 
 import numpy as np
+import warp as wp
 from pxr import Sdf, Usd, UsdGeom, UsdLux, UsdShade
+
 from custom_warp.render import capture
 from custom_warp.scene_mesh import Scene
-import warp as wp
 
 wp.init()
 stage = Usd.Stage.CreateInMemory()

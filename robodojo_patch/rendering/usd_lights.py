@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from pxr import Gf, Usd, UsdGeom, UsdLux
 
-from usd_dome import dome_rotation, load_environment
+from .usd_dome import dome_rotation, load_environment
 
 
 @lru_cache(maxsize=2)

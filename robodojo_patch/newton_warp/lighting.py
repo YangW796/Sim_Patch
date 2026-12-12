@@ -3,8 +3,8 @@
 import numpy as np
 import warp as wp
 
-from display import tone_map
-from studio import filter_light, make_shader
+from rendering.display import tone_map
+from rendering.studio import filter_light, make_shader
 
 
 @wp.struct

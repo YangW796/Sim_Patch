@@ -1,17 +1,19 @@
 """Produce an inspectable gallery and a machine-readable RGB-D verification manifest."""
 
 import argparse
-from collections import Counter
-from html import escape
 import json
 import re
+from collections import Counter
+from html import escape
 from pathlib import Path
 from statistics import median
 
-from catalog import dojo_root, layout_files, layout_identity
 import numpy as np
-from particles import physics_errors
 from PIL import Image
+
+from dojo_runtime.catalog import dojo_root, layout_files, layout_identity
+
+from .particles import physics_errors
 
 CAMERAS = ("front", "wrist_left", "wrist_right", "after")
 

@@ -3,7 +3,7 @@
 import numpy as np
 import warp as wp
 
-from usd_lights import read_lights
+from .usd_lights import read_lights
 
 
 class Lighting:

@@ -2,6 +2,13 @@
 
 [离线渲染对照](render_comparison.html)按任务并排展示官方首帧、自研 Warp 和 Newton Warp。共 54 项，有 32 项官方首帧。只保留最新一次同快照验收的头部、左腕、右腕三视角。53 项有双后端结果，随机倒液仅列未验收原因。下载到本地后用浏览器打开。
 
+## 目录与入口
+
+- 根目录保留外部调用入口。仿真端通过 `patch.py` 安装采集补丁，`localize_stand.py` 准备相机支架，隔离进程通过 `render.py` 加载选定后端。
+- `dojo_runtime/` 管理任务布局、瓶体碰撞绑定和进程通信。`rendering/` 负责共享的 USD 几何、形变数据、材质、相机与照明。`custom_warp/` 和 `newton_warp/` 分别实现各自的渲染后端。
+- `probes/` 放置原生任务验收、资产审计、批处理和对比工具。运行时无需导入验收代码。
+- 从补丁根目录运行下文的 `-m` 命令。新增后端测试放在 `tests/custom/` 或 `tests/newton/`，命名为 `test_*.py`。每组自动发现本组测试，再用同一后端执行共享反射检查。每项检查独立启动进程，失败即停止。
+
 ## 适用范围
 
 本目录提供独立的双臂 ARX X5 验收入口。上游 RoboDojo 创建物体、控制机器臂并运行物理仿真。补丁在进程内选择 headless Kit，关闭默认画面输出，将仿真状态写回 USD，交给独立的 Warp CUDA 进程渲染头部和双腕 RGB-D。无需修改上游资产或安装另一个补丁。
@@ -62,17 +69,16 @@ cd "$PATCH"
 uv venv --python 3.12 "$WORK/dojo-warp-env"
 export DOJO_WARP_PYTHON="$WORK/dojo-warp-env/bin/python"
 uv pip install --python "$DOJO_WARP_PYTHON" -r requirements.txt
-"$DOJO_WARP_PYTHON" test_projection.py
-"$DOJO_WARP_PYTHON" test_lighting.py
+"$DOJO_WARP_PYTHON" -m tests custom
 ```
 
-前两个测试在 CPU 上运行，投影测试也读取真实 USDZ、材质和贴图。若要单独核查资产，可运行 `"$DOJO_WARP_PYTHON" audit_assets.py "$WORK/dojo-assets.json"`。新终端需恢复 PATCH、WORK、ROBODOJO_ROOT 和两套解释器变量。
+自研组在 CPU 上检查隔离、光照、投影与反射，投影测试也读取真实 USDZ、材质和贴图。若要单独核查资产，可运行 `"$DOJO_WARP_PYTHON" -m probes.audit_assets "$WORK/dojo-assets.json"`。新终端需恢复 PATCH、WORK、ROBODOJO_ROOT 和两套解释器变量。
 
 ### 可选的 Newton Warp 后端
 
 - `custom_warp/` 是默认后端，使用自研 Warp 光线追踪、材质、环境光与阴影，支持原有粒子检查。原来的启动命令不变。
 - `newton_warp/` 用 Newton SensorCamera 批量渲染固定布局的场景。依旧由 RoboDojo 的 Isaac Sim PhysX 推进物理，使用原生控制和相机。布料和液体通过原生表面同步，见第 4 节。
-- `patch.py` 和 `worker.py` 管理相机、隔离进程及数据交换。两套后端共用 `usd_geometry.py`、`surface.py` 和 `camera_rays.py`。不可在同一解释器中混装两种 Warp 版本。
+- `patch.py` 和 `dojo_runtime/worker.py` 管理相机、隔离进程及数据交换。两套后端共用 `rendering/usd_geometry.py`、`rendering/surface.py` 和 `rendering/camera_rays.py`。不可在同一解释器中混装两种 Warp 版本。
 
 从补丁目录执行以下命令，保留上面的原生仿真和自研渲染环境，另建一个渲染解释器。
 
@@ -80,14 +86,7 @@ uv pip install --python "$DOJO_WARP_PYTHON" -r requirements.txt
 uv venv --python 3.12 "$WORK/dojo-newton-env"
 export DOJO_NEWTON_PYTHON="$WORK/dojo-newton-env/bin/python"
 uv pip install --python "$DOJO_NEWTON_PYTHON" -r newton_warp/requirements.txt
-"$DOJO_NEWTON_PYTHON" test_newton.py
-"$DOJO_NEWTON_PYTHON" test_newton_surfaces.py
-"$DOJO_NEWTON_PYTHON" test_newton_lighting.py
-"$DOJO_NEWTON_PYTHON" test_newton_texture.py
-"$DOJO_NEWTON_PYTHON" test_newton_sampling.py
-"$DOJO_NEWTON_PYTHON" test_newton_transmission.py
-"$DOJO_WARP_PYTHON" test_reflections.py custom
-"$DOJO_NEWTON_PYTHON" test_reflections.py newton
+"$DOJO_NEWTON_PYTHON" -m tests newton
 export DOJO_RENDERER=newton_warp
 ```
 
@@ -97,14 +96,14 @@ Newton 首帧从 USD 建立视觉模型，纯刚体场景随后只同步各网�
 
 ### 光照、遮挡与反射
 
-两套后端共用 `usd_lights.py`、`usd_dome.py`、`studio.py` 和 `display.py`。Newton SensorCamera 输出首交点的材质色、世界法线、形状编号与光轴深度，二次射线查询当前世界的 Newton 网格 BVH。自研 Warp 直接查询快照网格。共用着色逻辑不会修改物理状态或深度。
+两套后端共用 `rendering/usd_lights.py`、`rendering/usd_dome.py`、`rendering/studio.py` 和 `rendering/display.py`。Newton SensorCamera 输出首交点的材质色、世界法线、形状编号与光轴深度，二次射线查询当前世界的 Newton 网格 BVH。自研 Warp 直接查询快照网格。共用着色逻辑不会修改物理状态或深度。
 
 - 每条主射线对矩形灯分层采样 4 次，另发射 4 条短射线估计接触遮挡。在材质和深度边界内过滤光照噪声。两套后端在 GPU 上均默认使用 3 × 3 主射线超采样。
 - 从 DomeLight 提取不同模糊程度的 HDR 环境贴图。无旋转的 Z 朝上场景采用 RoboDojo 摄影棚方向，显式旋转的场景使用 USD 变换。背景与反射共用方向约定。
 - 对地板、桌面朝上的表面追踪一次粗糙反射。近物体返回近似材质色，玻璃按不透明度透出环境，远处间接光用环境贴图估算。地板和桌面的高频纹理预滤至最长边 1024 像素，相机尺寸保持原值。这里没有完整执行 MDL 清漆、法线贴图、多次反射或 RTX 全局光照。
 - 支架和关节的着色使用 USD 金属度、基色与粗糙度。镜面射线与矩形灯求交，检查中间遮挡。深色金属反射强度与 Mahogany 木材通道增益按官方示范近似校准，未修改原始 USD。只在识别出房间窗玻璃时按其实际范围约束地板上的透窗亮区。
 - Newton 在 CPU 上默认单采样。可用 `DOJO_NEWTON_SSAA=3` 开启 9 条主射线，或用 `DOJO_NEWTON_SSAA=1` 优先吞吐。RGB 采用 Lanczos 缩回相机分辨率，深度和网格编号取中心射线，不做插值。提高采样率会增加显存和计算开销，同标定视图按像素预算分批。近远裁剪对首交点深度生效。腕部斜视、透明容器与反光高光仍需逐场景核查。
-- Newton 对命中半透明材质的子像素沿原相机光线继续查询，只为这些子像素合成后方颜色。玻璃后的墙板保留材质与木纹，未命中时采样环境贴图。最多追加 16 层，剩余透光率低于 0.2% 时结束。深度与物体编号始终保留首交点。支持固定不透明度，不模拟折射、焦散或逐像素透明贴图。可用 `test_newton_transmission.py` 核对两个环境中不同底色、两层玻璃和首层深度。
+- Newton 对命中半透明材质的子像素沿原相机光线继续查询，只为这些子像素合成后方颜色。玻璃后的墙板保留材质与木纹，未命中时采样环境贴图。最多追加 16 层，剩余透光率低于 0.2% 时结束。深度与物体编号始终保留首交点。支持固定不透明度，不模拟折射、焦散或逐像素透明贴图。可用 `"$DOJO_NEWTON_PYTHON" -m tests.newton.test_transmission` 核对两个环境中不同底色、两层玻璃和首层深度。
 
 灯光配置可查 `materials.json`。两套后端都支持 `DOJO_WARP_EV`，调整灯光后须 reset。升级 Newton 后，复查 `newton_warp/lighting.py` 使用的网格、活动叶节点和分世界 BVH 接口。运行上面的反向灯光、动态表面和反射测试。反射测试在相机视锥外左右移动红色物体，检查地面倒影方向与深度不变。比较性能时分开统计首次转换、预热后的更新、读回和 PNG 写盘耗时。
 
@@ -129,7 +128,7 @@ grep -E 'cuda:0 .*triangles|Newton cuda:0' "$out/smoke/run.log"
 如保留了 reset.usdc 和 views.json，且配置了两个渲染解释器，可对同一份重置快照做逐像素比较。左列自研，右列 Newton。替换输出路径以避免覆盖已有结果。CPU 模式在命令末尾加 `--device cpu`，自研后端在 CPU 上只做单采样。
 
 ```bash
-"$DOJO_WARP_PYTHON" compare_renderers.py "$out/smoke" "$out/comparison"
+"$DOJO_WARP_PYTHON" -m probes.compare_renderers "$out/smoke" "$out/comparison"
 cat "$out/comparison/depth.json"
 ```
 
@@ -143,9 +142,9 @@ for suite in rigid particles; do
   dir="$out/$suite"
   args=()
   if [ "$suite" = particles ]; then args+=(--particles); fi
-  "$ROBODOJO_PYTHON" batch.py "$dir" --plan "${args[@]}" || break
-  DOJO_KEEP_STAGE=0 "$ROBODOJO_PYTHON" batch.py "$dir" --parallel 1 || echo "请检查 $dir"
-  "$DOJO_WARP_PYTHON" review.py "$dir"
+  "$ROBODOJO_PYTHON" -m probes.batch "$dir" --plan "${args[@]}" || break
+  DOJO_KEEP_STAGE=0 "$ROBODOJO_PYTHON" -m probes.batch "$dir" --parallel 1 || echo "请检查 $dir"
+  "$DOJO_WARP_PYTHON" -m probes.review "$dir"
 done
 ```
 
@@ -165,7 +164,7 @@ DOJO_VERIFY_OBJECTS=1 bash run.sh "$out/belt" match_and_pick_from_conveyor
 
 关节任务直接在关节限位内设置测试位置后推进仿真。传送带任务自然推进两秒。网格变化来自物体的 USD 世界变换，深度和颜色差异统计整幅图。只验证物体与相机更新，不证明抓取、按压或传送带表面纹理动画正确。
 
-Newton 1.9 对数组贴图的默认缓存键只抽样部分像素，可能把不同的数字牌误判成同一张图。补丁在建模前对每个纹理源的完整像素计算一次摘要，将形状与数据类型一并计入缓存键。升级依赖后需要重新运行 test_newton_texture.py，并检查数字卡、随机背景与衣物图案。
+Newton 1.9 对数组贴图的默认缓存键只抽样部分像素，可能把不同的数字牌误判成同一张图。补丁在建模前对每个纹理源的完整像素计算一次摘要，将形状与数据类型一并计入缓存键。升级依赖后需要重新运行 `"$DOJO_NEWTON_PYTHON" -m tests.newton.test_texture`，并检查数字卡、随机背景与衣物图案。
 
 ### Newton 布料与液体
 
@@ -183,9 +182,9 @@ bash run.sh "$out/fluid" pour_liquid_into_cup
 
 ## 5. 扩展与排障
 
-以 run.sh 和 check.py 作为最小接入示例。native.py 管理官方配置、重置和右臂探针。启动前仅调用一次 patch.install，首次导入仿真模块须在 Kit 启动后。自定义控制时使用 Probe.task_env 访问原生环境，用 Probe.capture 采集，最终调用 close。不要把验收专用的 lift_right 和 particles.experiment 放进策略循环。
+以 run.sh 和 probes/check.py 作为最小接入示例。probes/native.py 管理官方配置、重置和右臂探针。启动前仅调用一次 patch.install，首次导入仿真模块须在 Kit 启动后。自定义控制时使用 Probe.task_env 访问原生环境，用 Probe.capture 采集，最终调用 close。不要把验收专用的 lift_right 和 probes.particles.experiment 放进策略循环。
 
-- 启动失败先看 run.log 和 error.log，确认运行的是原生解释器且动态库可见。相机支架本地化检查失败时核对资产版本。worker.py 的单次采集超时为 240 秒，run.sh 的单任务限时为 420 秒。
+- 启动失败先看 run.log 和 error.log，确认运行的是原生解释器且动态库可见。相机支架本地化检查失败时核对资产版本。dojo_runtime/worker.py 的单次采集超时为 240 秒，run.sh 的单任务限时为 420 秒。
 - 禁用 Vulkan 后 Kit 可能记录图形探测失败。需检查 Warp CUDA 帧、物理状态及复采，不要忽略 GPU 设备丢失、黑帧或 PhysX 碰撞错误。
 - 保持 Fabric 关闭并启用物理和粒子状态回写。上游场景管理器使用 CPU 接口才能创建液体，粒子计算仍需要 GPU。不能在动作后复用旧几何。
 - 变更 SDK、资产、控制或渲染实现后重新验证真实任务。不要分发上游资产、SDK、环境、带路径的日志或系统凭据。
@@ -205,4 +204,4 @@ head_depth = frames[0]["distance_to_image_plane"][3]["data"]
 
 返回顺序为相机、标注类型、所选环境顺序。每个环境使用自己的世界系相机外参。反投影至单环境局部坐标时须处理该环境的原点偏移。自研后端每批只导出一份 USD，在独立渲染进程中逐环境选择 /World/envs/env_N 并屏蔽同级其他副本，保留公共场景和灯光。所有相机共享本批物理时刻，出图仍按环境和相机依次进行。单场景的材料报告只覆盖首个渲染环境。
 
-可在补丁目录用 `"$DOJO_WARP_PYTHON" test_isolation.py` 检查不同环境重叠几何的光轴深度。该测试不运行仿真。原生多环境已在 H200 的 stack_bowls 同布局上做受控移动验证，未验证异步重置、多任务混排或粒子跨环境隔离。
+可在补丁目录用 `"$DOJO_WARP_PYTHON" -m tests.custom.test_isolation` 检查不同环境重叠几何的光轴深度。该测试不运行仿真。原生多环境已在 H200 的 stack_bowls 同布局上做受控移动验证，未验证异步重置、多任务混排或粒子跨环境隔离。

@@ -1,27 +1,28 @@
 """Batched Newton visual model for native USD snapshots. PhysX owns all motion."""
 
 import hashlib
-import os
 import json
+import os
 import time
 from collections import defaultdict
 
 import newton
 import numpy as np
 import warp as wp
-from PIL import Image
 from newton.sensors import SensorCamera
+from PIL import Image
 from pxr import Gf, Usd, UsdGeom
 
-from camera_rays import pinhole
-from display import display_rgb
-from usd_dome import fill_environment
-from studio import Lighting, bounce_color, finish
-from surface import TextureCache
-from usd_geometry import geometry
+from rendering.camera_rays import pinhole
+from rendering.deformation import dynamic
+from rendering.display import display_rgb
+from rendering.studio import Lighting, bounce_color, finish
+from rendering.surface import TextureCache
+from rendering.usd_dome import fill_environment
+from rendering.usd_geometry import geometry
 
 from . import lighting
-from .deform import Surfaces, dynamic
+from .deform import Surfaces
 
 
 def pose(matrix, origin):
@@ -224,7 +225,6 @@ class VisualModel:
             (root / f"{i}.json").write_text(json.dumps(hits))
 
     def _gbuffer(self, transforms, worlds, rays):
-        device = rays.device
         views = len(transforms)
         h, w = rays.shape[:2]
         normals = self.camera.allocate_image_normal(views, w, h)

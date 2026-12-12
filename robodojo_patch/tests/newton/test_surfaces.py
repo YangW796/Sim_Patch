@@ -2,11 +2,13 @@
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
 import numpy as np
-from pxr import Usd, UsdGeom
 import warp as wp
-from newton_warp.deform import write_surfaces
+from pxr import Usd, UsdGeom
+
 from newton_warp.render import Renderer
+from rendering.deformation import write_surfaces
 
 
 def test_surfaces():

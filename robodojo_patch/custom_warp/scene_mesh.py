@@ -1,8 +1,8 @@
 import numpy as np
 import warp as wp
 
-from studio import Lighting, finish
-from usd_geometry import geometry
+from rendering.studio import Lighting, finish
+from rendering.usd_geometry import geometry
 
 
 class Scene:

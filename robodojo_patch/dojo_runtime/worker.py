@@ -2,11 +2,11 @@
 
 import json
 import os
-from pathlib import Path
 import select
 import subprocess
+from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+PATCH_ROOT = Path(__file__).resolve().parents[1]
 
 
 class RenderWorker:
@@ -18,13 +18,13 @@ class RenderWorker:
         self.backend = env.get("DOJO_RENDERER", "custom_warp")
         if self.backend not in ("custom_warp", "newton_warp"):
             raise ValueError(f"Invalid DOJO_RENDERER {self.backend}")
-        python = env.get("DOJO_WARP_PYTHON", str(HERE / ".venv/bin/python"))
+        python = env.get("DOJO_WARP_PYTHON", str(PATCH_ROOT / ".venv/bin/python"))
         if self.backend == "newton_warp":
-            python = env.get("DOJO_NEWTON_PYTHON", str(HERE / ".venv-newton/bin/python"))
+            python = env.get("DOJO_NEWTON_PYTHON", str(PATCH_ROOT / ".venv-newton/bin/python"))
         self.read_fd, write_fd = os.pipe()
         try:
             self.process = subprocess.Popen(
-                [python, "-I", str(HERE / "render.py"), "--ack", str(write_fd)],
+                [python, "-I", str(PATCH_ROOT / "render.py"), "--ack", str(write_fd)],
                 env=env,
                 pass_fds=(write_fd,),
                 stdin=subprocess.PIPE,
