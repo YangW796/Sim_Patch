@@ -63,6 +63,9 @@ def check(env):
         from particles import experiment
 
         diagnostics = experiment(env, out)
+    if os.environ.get("DOJO_VERIFY_OBJECTS") == "1":
+        from object_motion import probe
+        probe(env, out)
     seeds = SeedManager(env.config.eval_cfg)
     seeds.init_eval()
     source = Path(seeds.seed_info[env.layout_id]["scene_layout"])
@@ -78,7 +81,7 @@ def check(env):
                 wrist_delta=moved,
                 views_seconds=views_seconds,
                 wrist_seconds=wrist_seconds,
-                renderer="warp cuda:0",
+                renderer=os.getenv("DOJO_RENDERER", "custom_warp") + " cuda:0",
             ),
             indent=2,
         )

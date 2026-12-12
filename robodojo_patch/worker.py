@@ -15,7 +15,12 @@ class RenderWorker:
         for key in ("PYTHONPATH", "PYTHONHOME", "PXR_PLUGINPATH_NAME", "LD_PRELOAD", "WARP_CACHE_PATH"):
             env.pop(key, None)
         env["LD_LIBRARY_PATH"] = env.get("DOJO_WARP_LD", "")
+        self.backend = env.get("DOJO_RENDERER", "custom_warp")
+        if self.backend not in ("custom_warp", "newton_warp"):
+            raise ValueError(f"Invalid DOJO_RENDERER {self.backend}")
         python = env.get("DOJO_WARP_PYTHON", str(HERE / ".venv/bin/python"))
+        if self.backend == "newton_warp":
+            python = env.get("DOJO_NEWTON_PYTHON", str(HERE / ".venv-newton/bin/python"))
         self.read_fd, write_fd = os.pipe()
         try:
             self.process = subprocess.Popen(

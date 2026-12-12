@@ -11,3 +11,8 @@
 !/*_patch/AGENTS.md
 !/robocoliseum_patch/physx.kit
 !/*_patch/render_comparison.html
+!/robodojo_patch/custom_warp/
+!/robodojo_patch/newton_warp/
+/robodojo_patch/*_warp/*
+!/robodojo_patch/*_warp/*.py
+!/robodojo_patch/*_warp/requirements.txt

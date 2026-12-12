@@ -4,8 +4,8 @@ import os
 
 import numpy as np
 from pxr import Sdf, Usd, UsdGeom, UsdLux, UsdShade
-from render import capture
-from scene_mesh import Scene
+from custom_warp.render import capture
+from custom_warp.scene_mesh import Scene
 import warp as wp
 
 wp.init()

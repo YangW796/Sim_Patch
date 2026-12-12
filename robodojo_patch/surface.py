@@ -84,11 +84,11 @@ class TextureCache:
         self.used = 0
         self.entries = OrderedDict()
 
-    def read(self, path, alpha):
+    def read(self, path, alpha, support=False):
         package = Ar.IsPackageRelativePath(path)
         outer = Ar.SplitPackageRelativePathOuter(path)[0] if package else path
         stat = Path(outer).stat()
-        key = (path, stat.st_ino, stat.st_size, stat.st_mtime_ns, alpha)
+        key = (path, stat.st_ino, stat.st_size, stat.st_mtime_ns, alpha, support)
         hdr = path.rstrip("]").lower().endswith(".hdr")
         if key in self.entries:
             self.entries.move_to_end(key)
@@ -104,7 +104,15 @@ class TextureCache:
             pixels = rgbe_decode(data if package else Path(path).read_bytes())
         else:
             with Image.open(BytesIO(data) if package else path) as source:
-                pixels = np.asarray(source.convert("RGBA" if alpha else "RGB"))
+                image = source.convert("RGBA" if alpha else "RGB")
+                if support:
+                    image.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+                    # Shared studio calibration for the mahogany MDL only.
+                    # Do not white-balance the entire camera or recolor props.
+                    if Path(path).name.lower() == "mahogany_planks_basecolor.png" and not alpha:
+                        gains = (1.14, 0.87, 0.73)
+                        image = image.point([min(255, round(i * g)) for g in gains for i in range(256)])
+                pixels = np.asarray(image)
         if pixels.nbytes <= self.limit:
             while self.used + pixels.nbytes > self.limit:
                 self.used -= self.entries.popitem(last=False)[1].nbytes
@@ -138,7 +146,7 @@ def shade_hits(rgb, hit, bary, faces, texcoords, surfaces, target, alpha=None):
             alpha[y, x] = coverage
         if not texture:
             continue
-        im, is_hdr = _textures.read(texture, coverage < 0)
+        im, is_hdr = _textures.read(texture, coverage < 0, "/Table/" in path or "/Ground/" in path)
         w = bary[y, x]
         corners = texcoords[tri[selected]]
         st = (

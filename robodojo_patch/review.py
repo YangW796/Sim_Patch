@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 from html import escape
 import json
+import re
 from pathlib import Path
 from statistics import median
 
@@ -57,10 +58,11 @@ def inspect(root, task, kind):
     row["depth_change_fraction"] = float(np.mean(np.abs(depth["wrist_right"] - depth["after"]) > 0.001))
     row["pose_error_mm"] = abs(row["tcp_delta"] - row["wrist_delta"]) * 1000
     row["native_size"] = all(d.shape == (480, 640) for d in depth.values())
-    row["cuda_views"] = sum(
-        " cuda:0 " in line and line.endswith(" triangles")
-        for line in (path / "run.log").read_text(errors="replace").splitlines()
-    )
+    log = (path / "run.log").read_text(errors="replace")
+    if row.get("renderer", "").startswith("newton_warp"):
+        row["cuda_views"] = sum(map(int, re.findall(r"^Newton cuda:0 cold (?:True|False) views (\d+) batches ", log, re.M)))
+    else:
+        row["cuda_views"] = sum(" cuda:0 " in line and line.endswith(" triangles") for line in log.splitlines())
     motion = []
     if row.get("particles"):
         row["physics_errors"] = physics_errors(path / "run.log")

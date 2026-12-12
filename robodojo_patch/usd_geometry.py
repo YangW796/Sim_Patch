@@ -1,10 +1,8 @@
-"""Flatten visible USD geometry and its face-material bindings once per snapshot."""
+"""Shared USD mesh triangulation, material subsets and UV extraction."""
 
-from lighting import Lighting
 import numpy as np
 from pxr import Usd, UsdGeom, UsdShade
 from surface import surface, uv_corners
-import warp as wp
 
 
 def projected_uv(points, indices, counts):
@@ -19,13 +17,15 @@ def projected_uv(points, indices, counts):
     return np.take_along_axis(local, np.array([[1, 2], [0, 2], [0, 1]])[axis], axis=1).astype(np.float32)
 
 
-def geometry(stage, time, projected):
+def geometry(stage, time, projected, prims=None, vertex_offsets=None):
     points, triangles, colors = [], [], []
     owners, uv_tris, materials = [], [], []
-    gloss = []
+    gloss, metalness = [], []
     offset = 0
     cache = UsdGeom.XformCache(time)
-    for prim in Usd.PrimRange.Stage(stage, Usd.TraverseInstanceProxies()):
+    if prims is None:
+        prims = Usd.PrimRange.Stage(stage, Usd.TraverseInstanceProxies())
+    for prim in prims:
         if not prim.IsA(UsdGeom.Mesh):
             continue
         mesh = UsdGeom.Mesh(prim)
@@ -34,6 +34,8 @@ def geometry(stage, time, projected):
         xyz = np.asarray(mesh.GetPointsAttr().Get(time), dtype=np.float64)
         if not xyz.size or xyz.ndim != 2:
             continue
+        if vertex_offsets is not None:
+            vertex_offsets[str(prim.GetPath())] = offset
         xf = np.asarray(cache.GetLocalToWorldTransform(prim))
         counts = np.asarray(mesh.GetFaceVertexCountsAttr().Get(time))
         indices = np.asarray(mesh.GetFaceVertexIndicesAttr().Get(time), dtype=np.int32)
@@ -65,14 +67,21 @@ def geometry(stage, time, projected):
             mesh_id = len(materials)
             materials.append((str(prim.GetPath()), texture, opacity))
             roughness = 0.52
+            metal = 0.0
             material = UsdShade.MaterialBindingAPI(section).ComputeBoundMaterial()[0]
             if material:
                 for shader in material.GetPrim().GetChildren():
+                    for key in ("metallic", "metallic_constant", "metallic_factor"):
+                        attr = shader.GetAttribute("inputs:" + key)
+                        if attr and attr.Get(time) is not None:
+                            metal = float(np.clip(attr.Get(time), 0, 1))
+                            break
                     for key in ("reflection_roughness_constant", "roughness", "roughness_factor"):
                         attr = shader.GetAttribute("inputs:" + key)
                         if attr and attr.Get(time) is not None:
                             roughness = float(np.clip(attr.Get(time), 0.12, 1.0))
                             break
+            metalness.append(metal)
             for k in range(1, int(counts[faces].max()) - 1):
                 start = starts[faces[counts[faces] > k + 1]]
                 corners = np.column_stack((start, start + k, start + k + 1))
@@ -96,27 +105,5 @@ def geometry(stage, time, projected):
         np.concatenate(uv_tris),
         materials,
         np.concatenate(gloss),
+        np.asarray(metalness, np.float32),
     )
-
-
-class Scene:
-    """One immutable time sample. Rebuild after a pose, topology or material change."""
-
-    def __init__(self, stage, time, device):
-        errors = stage.GetCompositionErrors()
-        if errors:
-            raise ValueError("USD composition failed: " + str(errors[0]))
-        self.stage, self.time, self.device = stage, time, device
-        self.lighting = Lighting(stage, time, device)
-        self.projected = []
-        xyz, indices, colors, self.owners, self.uvs, self.materials, roughness = geometry(
-            stage, time, self.projected
-        )
-        self.mesh = wp.Mesh(
-            wp.array(xyz, dtype=wp.vec3, device=device),
-            wp.array(indices.ravel(), dtype=wp.int32, device=device),
-        )
-        self.face_material = wp.array(self.owners, dtype=wp.int32, device=device)
-        self.gloss = wp.array(roughness, dtype=float, device=device)
-        self.palette = wp.array(np.maximum(colors, 0) ** 2.2, dtype=wp.vec3, device=device)
-        self.triangles = len(indices)

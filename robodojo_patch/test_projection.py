@@ -7,8 +7,8 @@ from albedo import mdl_defaults, srgb
 from catalog import dojo_root
 import numpy as np
 from pxr import Usd, UsdGeom
-from render import capture
-from scene_mesh import Scene
+from custom_warp.render import capture
+from custom_warp.scene_mesh import Scene
 from surface import TextureCache
 import warp as wp
 

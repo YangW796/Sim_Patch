@@ -1,4 +1,4 @@
-"""Opt-in single-environment RoboDojo capture, installed before backend.load()."""
+"""Opt-in per-environment RoboDojo capture, installed before backend.load()."""
 
 import json
 import os
@@ -12,10 +12,10 @@ from worker import RenderWorker
 
 class WarpCapture:
     def __init__(self, num_envs, config, camera_manager, device):
-        if num_envs != 1:
-            raise ValueError("WarpCapture supports one RoboDojo environment")
+        self.num_envs = num_envs
         self.manager = camera_manager
         self.worker = None
+        self.rigid_paths = None
 
     def initialize(self, sim):
         import carb
@@ -28,9 +28,10 @@ class WarpCapture:
             raise RuntimeError("Warp capture requires PhysX writeback to USD")
 
     def reset(self):
-        pass
+        self.destroy()
 
     def destroy(self):
+        self.rigid_paths = None
         if self.worker is not None:
             self.worker.close()
             self.worker = None
@@ -42,37 +43,65 @@ class WarpCapture:
 
         if not self.settings.get_as_bool("/physics/updateToUsd"):
             raise RuntimeError("PhysX USD writeback disabled, refusing stale camera poses")
-        if env_ids is not None and list(env_ids) != [0]:
-            raise ValueError("Only env 0 is supported")
+        selected = list(range(self.num_envs)) if env_ids is None else list(env_ids)
+        if not selected or any(not 0 <= i < self.num_envs for i in selected):
+            raise ValueError("Invalid environment selection")
         m = self.manager
-        ids = range(len(m.cameras[0])) if cam_ids is None else cam_ids
-        views = []
-        for i in ids:
-            name = m.camera_names[0][i]
-            camera = REAL_MAP[m.camera_config[name].camera.type]
-            views.append(
-                dict(
-                    name=name,
-                    size=camera["resolution"],
-                    clip=camera["clipping_range"],
-                    K=m.get_camera_intrinsics(i, 0).tolist(),
-                    pose=m.get_camera_extrinsics(i, 0).tolist(),
-                )
-            )
+        ids = list(range(len(m.cameras[0]))) if cam_ids is None else list(cam_ids)
+        if not ids:
+            return []
+        result = [dict(rgb=[], distance_to_image_plane=[]) for _ in ids]
+        self.particle_pixels = {}
         with tempfile.TemporaryDirectory(prefix="dojo-warp-") as tmp:
             root = Path(tmp)
             stage = omni.usd.get_context().get_stage()
-            if not stage.Export(str(root / "scene.usdc")):
-                raise RuntimeError("Cannot export native USD stage")
-            if os.environ.get("DOJO_SNAPSHOT"):
-                target = Path(os.environ["DOJO_SNAPSHOT"])
-                if not target.exists():
-                    shutil.copyfile(root / "scene.usdc", target)
-            (root / "views.json").write_text(json.dumps(views))
+            if self.rigid_paths is None:
+                if not stage.Export(str(root / "scene.usdc")):
+                    raise RuntimeError("Cannot export native USD stage")
+                if os.environ.get("DOJO_SNAPSHOT"):
+                    target = Path(os.environ["DOJO_SNAPSHOT"])
+                    if not target.exists():
+                        shutil.copyfile(root / "scene.usdc", target)
+            else:
+                # Fixed rigid layout. Fetch live PhysX writeback, never reuse an old pose.
+                from pxr import UsdGeom
+                cache = UsdGeom.XformCache()
+                matrices = []
+                for path in self.rigid_paths:
+                    prim = stage.GetPrimAtPath(path)
+                    if not prim:
+                        self.destroy()
+                        raise RuntimeError(f"Missing rigid mesh {path}. Reset capture after layout changes.")
+                    matrices.append(np.asarray(cache.GetLocalToWorldTransform(prim)))
+                np.save(root / "transforms.npy", np.stack(matrices))
+                from newton_warp.deform import write_surfaces
+                write_surfaces(root, stage, self.rigid_paths)
+            requests = []
+            for index in selected:
+                env_id = int(index)
+                views = []
+                for i in ids:
+                    name = m.camera_names[env_id][i]
+                    camera = REAL_MAP[m.camera_config[name].camera.type]
+                    views.append(
+                        dict(
+                            name=name,
+                            scene_id=env_id if self.num_envs > 1 else None,
+                            size=camera["resolution"],
+                            clip=camera["clipping_range"],
+                            K=m.get_camera_intrinsics(i, env_id).tolist(),
+                            pose=m.get_camera_extrinsics(i, env_id).tolist(),
+                        )
+                    )
+                requests.extend(views)
+            (root / "views.json").write_text(json.dumps(requests))
             if self.worker is None:
                 self.worker = RenderWorker()
             try:
                 self.worker.render(root)
+                paths = root / "rigid_paths.json"
+                if paths.exists():
+                    self.rigid_paths = json.loads(paths.read_text())
             except BaseException:
                 self.destroy()
                 raise
@@ -80,17 +109,13 @@ class WarpCapture:
                 target = Path(os.environ["DOJO_MATERIAL_REPORT"])
                 if not target.exists():
                     shutil.copyfile(root / "materials.json", target)
-            self.particle_pixels = {}
-            result = []
-            for i, view in enumerate(views):
-                self.particle_pixels[view["name"]] = json.loads((root / f"{i}.json").read_text())
-                with np.load(root / f"{i}.npz") as data:
-                    result.append(
-                        {
-                            "rgb": [dict(data=data["rgb"], info=view)],
-                            "distance_to_image_plane": [dict(data=data["depth"][..., None], info=view)],
-                        }
-                    )
+            for n, view in enumerate(requests):
+                i = n % len(ids)
+                key = view["name"] if self.num_envs == 1 else (view["scene_id"], view["name"])
+                self.particle_pixels[key] = json.loads((root / f"{n}.json").read_text())
+                with np.load(root / f"{n}.npz") as data:
+                    result[i]["rgb"].append(dict(data=data["rgb"], info=view))
+                    result[i]["distance_to_image_plane"].append(dict(data=data["depth"][..., None], info=view))
             return result
 
 

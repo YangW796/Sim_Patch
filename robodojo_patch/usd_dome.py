@@ -18,6 +18,15 @@ def load_environment(path):
         return np.asarray(image.convert("RGB"))
 
 
+def dome_rotation(stage, xf):
+    """Return world-to-latlong axes for column vectors."""
+    rotation = np.asarray(xf.RemoveScaleShear())[:3, :3]
+    if UsdGeom.GetStageUpAxis(stage) == UsdGeom.Tokens.z and np.allclose(rotation, np.eye(3)):
+        # Unoriented RoboDojo studio HDRs use +Y forward and -X towards increasing U.
+        return np.array([[-1.0, 0, 0], [0, 0, 1], [0, -1, 0]])
+    return rotation
+
+
 def fill_environment(rgb, missed, slopes, camera_xf, stage, time):
     if not missed.any():
         return {"background_pixels": 0}
@@ -41,7 +50,7 @@ def fill_environment(rgb, missed, slopes, camera_xf, stage, time):
         coords = slopes[missed]
         direction = np.column_stack((coords, -np.ones(len(coords))))
         dome = UsdGeom.XformCache(time).GetLocalToWorldTransform(prim).RemoveScaleShear()
-        direction = direction @ np.asarray(camera_xf * dome.GetInverse())[:3, :3]
+        direction = direction @ np.asarray(camera_xf)[:3, :3] @ dome_rotation(stage, dome).T
         direction /= np.linalg.norm(direction, axis=1)[:, None]
         # The USD latlong texture uses +Y up in dome-local space.
         x, y, z = direction.T

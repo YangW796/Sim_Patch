@@ -1,13 +1,16 @@
 """Render a calibrated camera against an immutable scene."""
 
-from display import display_rgb
-from dome import fill_environment
 import numpy as np
+import warp as wp
 from PIL import Image
 from pxr import Gf, UsdGeom
+
+from display import display_rgb, tone_map
+from studio import filter_light
 from surface import shade_hits
-import warp as wp
-from warp_trace import filter_light, trace
+from usd_dome import fill_environment
+
+from .warp_trace import Geometry, trace
 
 
 def render_view(scene, xf, slopes, near, far, supersample, target=None, masks=None, metadata=None):
@@ -15,6 +18,9 @@ def render_view(scene, xf, slopes, near, far, supersample, target=None, masks=No
     height, width = slopes.shape[:2]
     native = (width // supersample, height // supersample)
     mesh, gloss, palette = scene.mesh, scene.gloss, scene.palette
+    geometry = Geometry()
+    geometry.owners, geometry.alpha = scene.face_material, scene.alpha
+    geometry.mesh, geometry.colors = mesh.id, palette
     owners, uvs, materials = scene.owners, scene.uvs, scene.materials
     axes = [wp.vec3(*xf.TransformDir(Gf.Vec3d(*axis))) for axis in ((1, 0, 0), (0, 1, 0), (0, 0, -1))]
     lights = scene.lighting
@@ -33,8 +39,10 @@ def render_view(scene, xf, slopes, near, far, supersample, target=None, masks=No
             trace,
             shape,
             inputs=[
-                mesh.id,
-                palette,
+                geometry,
+                scene.surfaces,
+                lights.window,
+                scene.metal,
                 gloss,
                 wp.vec3(*xf.ExtractTranslation()),
                 *axes,
@@ -86,10 +94,7 @@ def render_view(scene, xf, slopes, near, far, supersample, target=None, masks=No
         alpha = np.ones(shape, dtype=np.float32)
         mask = shade_hits(image, hit_ids, bary.numpy(), owners, uvs, materials, audit_target, alpha)
         image += reflection.numpy()
-        # Preserve midtones, roll off highlights rather than clipping white ceramics.
-        np.maximum(image, 0, out=image)
-        image /= 1.0 + 0.58 * image
-        np.power(image, 1 / 2.2, out=image)
+        tone_map(image)
         background = fill_environment(image, hit_ids == 0, ray_slopes, xf, stage, time)
         return image, depth.numpy(), mask, alpha, background
 
