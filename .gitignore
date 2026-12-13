@@ -31,3 +31,4 @@
 !/robodojo_patch/tests/custom/*.py
 !/robodojo_patch/tests/newton/
 !/robodojo_patch/tests/newton/*.py
+**/__pycache__/
