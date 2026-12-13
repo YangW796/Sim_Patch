@@ -62,7 +62,22 @@ def mdl_defaults(path, variant):
     return tint, related_asset(path, maps.pop()) if len(maps) == 1 else None
 
 
+def library_albedo(shader):
+    path = image_path(shader.GetSourceAsset("mdl"))
+    if path and path.rstrip("]").lower().endswith(".mdl") and "://" not in path:
+        return mdl_defaults(path, shader.GetSourceAssetSubIdentifier("mdl"))
+    return None, None
+
+
 def mdl_albedo(shader):
+    # Authored MDL inputs override the defaults in the material library.
+    # Multiple finishes can share a neutral albedo map with distinct linear tints.
+    tint = read_input(shader, "diffuse_tint")
+    if tint is not None:
+        texture = image_path(read_input(shader, "diffuse_texture"))
+        if not texture:
+            _, texture = library_albedo(shader)
+        return srgb(tint), texture
     factor = read_input(shader, "base_color_factor")
     port = shader.GetInput("base_color_texture")
     source = port.GetConnectedSource() if port else None
@@ -73,8 +88,4 @@ def mdl_albedo(shader):
             return srgb(factor) if factor is not None else (1.0, 1.0, 1.0), texture
     if factor is not None:
         return srgb(factor), None
-    mdl = shader.GetSourceAsset("mdl")
-    path = image_path(mdl)
-    if path and path.rstrip("]").lower().endswith(".mdl") and "://" not in path:
-        return mdl_defaults(path, shader.GetSourceAssetSubIdentifier("mdl"))
-    return None, None
+    return library_albedo(shader)

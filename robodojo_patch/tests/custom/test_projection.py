@@ -5,12 +5,12 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 import warp as wp
-from pxr import Usd, UsdGeom
+from pxr import Usd, UsdGeom, UsdShade
 
 from custom_warp.render import capture
 from custom_warp.scene_mesh import Scene
 from dojo_runtime.catalog import dojo_root
-from rendering.albedo import mdl_defaults, srgb
+from rendering.albedo import mdl_albedo, mdl_defaults, srgb
 from rendering.surface import TextureCache
 
 wp.init()
@@ -60,3 +60,15 @@ color, _ = mdl_defaults(f"{number}[SubUSDs/materials/ABS_Soft_Leather.mdl]", "AB
 assert color[0] > color[1] > color[2]
 np.testing.assert_allclose(srgb([0.02] * 3), [0.151704] * 3, atol=1e-5)
 print("table, USDZ PSD, cache, variant color and sRGB checks passed")
+
+# The rail and darker fittings share a white painted-metal texture.
+for variant in ("00000", "00001"):
+    stage = Usd.Stage.Open(str(assets / "Object/RoboDojo/Dynamic/conveyor" / variant / "object.usdz"))
+    rails = [UsdShade.Shader(p) for p in stage.Traverse()
+             if p.IsA(UsdShade.Shader) and "MetalPainted_Blue" in str(p.GetPath())]
+    assert rails, variant
+    for shader in rails:
+        tint, texture = mdl_albedo(shader)
+        assert texture and "White_Glossy_A_Albedo" in texture
+        assert tint[2] > tint[1] > tint[0]
+        np.testing.assert_allclose(tint, srgb(shader.GetInput("diffuse_tint").Get()))
